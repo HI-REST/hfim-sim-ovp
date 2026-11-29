@@ -1,0 +1,6 @@
+Third-party notices
+
+HFIM's own files in this repository are under the MIT License (LICENSE).
+This package contains no OVP or Imperas files. The driver is built against,
+and at run time loads, the OVP/Imperas SDK installed on the execution host,
+under that host's licence agreement. See NOTICE.md.

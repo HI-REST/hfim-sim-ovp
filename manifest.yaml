@@ -1,0 +1,99 @@
+# hfim-sim-ovp manifest. Read by hfim-core at campaign setup.
+#
+# HFIM's OVP backend: HFIM's own driver (driver/hfim_ovp_driver.c) built
+# against the OVP/Imperas SDK installed on the execution host. The SDK, the
+# processor model and the licence are the host's; this package ships none
+# of them (NOTICE.md).
+name: hfim-sim-ovp
+version: 0.6.9             # the multi-hart deferred BYTES names the staged hart (hart=), as
+                           # every record of a staged multi-hart fault (0.6.8 omitted it);
+                           # 0.6.8: a deferred memory address with several harts, named from the
+                           # stopping hart's sp (sp_hart in STOPPED);
+                           # 0.6.7: slice edges, revision 3: the plain golden and the coordinate mode
+                           # too, so fim_init/fim_exit at a resume pc are entered when they run;
+                           # 0.6.6: slice edges, revision 2: a step over the target that ends on
+                           # the edge judges the pc reached before the edge step;
+                           # 0.6.5: slice edges with several harts: the stepping golden counts a
+                           # slice's last instruction when it runs and breakpoint mode keeps
+                           # no address breakpoint across a slice's end;
+                           # 0.6.4: diagnostic: a bounded boundary trace of the stops around each
+                           # change of the reporting hart in the driver's log, no change of
+                           # stops, schedule or records;
+                           # 0.6.3: the stepping golden with several harts: the window histogram
+                           # over every hart; a target pc at fim_init;
+                           # 0.6.2: a permanent memory fault may watch only some bytes of its word
+                           # (watch=lo:hi);
+                           # 0.6.1: the icount coordinate on a hart is its own count;
+                           # 0.6.0: protocol 5: several harts (numHarts), breakpoint replay,
+                           # the written hart and the stopping hart apart;
+                           # 0.5.1: manifest only, register_classes adds csr;
+                           # 0.5.0: protocol 4 (permanent stuck-at: watchpoint, REWRITE);
+                           # 0.4.1: one breakpoint per address; SP envelope over the window;
+                           # 0.4.0: protocol 3 (breakpoint mode, stepping golden, deferred
+                           # memory address); 0.3.1: faults at the window's edges; 0.3.0: pc
+                           # and FP; 0.2.0: protocol 2 (memory faults); 0.1.0 was protocol 1
+description: >-
+  HFIM's OVP driver: register and memory faults replayed on the OVP RISC-V model
+  (RV64GC, one hart or up to four harts of one processor), built against the OVP/Imperas SDK and licence of the execution host.
+core: ">=1.15,<2"
+backends: [ovp]
+protocol: 5
+harts: 4                         # 0.6.0: up to 4 harts (--harts, numHarts); absent: one
+hart_histogram: true             # 0.6.3: --window-hits with --harts > 1 (breakpoint draws)
+slice_edges: 3                   # 0.6.7 (revision 3: every mode with several harts; 0.6.6 was 2,
+                                 # breakpoint mode and the stepping golden; 0.6.5 was 1): the histogram and
+                                 # breakpoint mode exact at slice ends
+                                 # (READY slice_instructions = time_slice x mips)
+watch_range: true                # 0.6.2: FAULT watch=lo:hi narrows the memory watchpoint
+stack_live_sp: 2                 # revision 2 (0.6.9: BYTES names the staged hart; 0.6.8 was `stop`,
+                                 # its BYTES without hart=): with several harts a deferred .stack-live address
+                                 # is folded from the stopping hart's sp (QEMU's rule);
+                                 # absent: a deferred address with several harts is refused
+hart_coordinate: own             # 0.6.1: icount N on a hart = that hart's own count;
+                                 # absent (0.6.0): several harts in breakpoint mode only
+quantum: 0.001                   # 0.6.0: seconds, the scheduling time slice the driver sets
+                                 # with several harts (--time-slice); in the Golden key with
+                                 # this manifest; a run whose effective slice differs is
+                                 # refused
+register_classes: [int, fp, pc, csr]  # 0.3.0: pc via opProcessorPCSet; FP by ABI name;
+                                      # 0.5.1: CSRs by name, the effect is the readback.
+                                 # Absent (0.1.0, 0.2.0): integer registers only.
+window_edges: true               # 0.3.1: a fault lands at the entry of fim_init and
+                                 # fim_exit (the edges of a drawn window). Absent:
+                                 # explicit replay only.
+sdk:
+  build_target: qemu-bare  # the same bare-metal ELF as the QEMU virt map
+  toolchains:
+    riscv64: riscv64-unknown-elf-gcc
+boards: [hfim-ovp-virt]    # board.yaml board.name this package emulates
+archs:
+  riscv64:
+    machine: hfim-ovp-virt
+    cpu: RV64GC            # OVP model variant
+    model: riscv.ovpworld.org/processor/riscv/1.0
+    ram_base: "0x80000000"
+    ram_size: "0x08000000"
+runtime:
+  native:
+    install: install.sh
+    binary:
+      riscv64: ${HFIM_SIM_OVP}/bin/hfim-ovp-driver
+    root: ${HFIM_SIM_OVP}
+# The execution host's own runtime. requires: variables the host must set;
+# licence_env: any one names the licence (its value never reaches a result
+# file); files: the host runtime HFIM identifies the Golden by.
+host:
+  requires: [IMPERAS_HOME]
+  licence_env: [IMPERASD_LICENSE_FILE, LM_LICENSE_FILE]
+  files:
+    runtime_loader: ${IMPERAS_HOME}/bin/Linux64/libRuntimeLoader.so
+    processor_model: ${IMPERAS_HOME}/lib/Linux64/ImperasLib/riscv.ovpworld.org/processor/riscv/1.0/model.so
+env:
+  LD_LIBRARY_PATH: ${IMPERAS_HOME}/bin/Linux64
+  IMPERAS_ARCH: Linux64
+  IMPERAS_UNAME: Linux
+  IMPERAS_SHRSUF: so
+  IMPERAS_VLNV: ${IMPERAS_HOME}/lib/Linux64/ImperasLib
+  IMPERAS_RUNTIME: CpuManager
+  IMPERAS_PERSONALITY: CPUMAN_MULTI
+firmware: []
