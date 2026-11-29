@@ -1,4 +1,4 @@
-# hfim-sim-ovp manifest. Read by hfim-core at campaign setup.
+# hfim-sim-ovp manifest. Read by hfim at campaign setup.
 #
 # HFIM's OVP backend: HFIM's own driver (driver/hfim_ovp_driver.c) built
 # against the OVP/Imperas SDK installed on the execution host. The SDK, the
